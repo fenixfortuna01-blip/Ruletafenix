@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ruleta de la Suerte - Fénix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Importamos nuevas tipografías: Montserrat para legibilidad y Playfair Display para un toque de lujo */
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700&family=Playfair+Display:wght@700;900&display=swap');
+
+        :root {
+            --gold: #D4AF37;
+            --dark-gold: #996515;
+            --black: #0a0a0a;
+            --white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--black);
+            color: var(--white);
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden; 
+        }
+
+        .fenix-title {
+            font-family: 'Playfair Display', serif;
+            color: var(--gold);
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.4);
+            letter-spacing: 2px;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 85vw;
+            height: 85vw;
+            max-width: 400px;
+            max-height: 400px;
+            margin: 10px auto;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 4px solid var(--gold);
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 40px;
+            fill: var(--gold);
+            filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.8));
+            z-index: 20;
+        }
+
+        .center-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 15%;
+            height: 15%;
+            background: var(--black);
+            border: 1.5px solid var(--gold);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 15;
+            box-shadow: 0 0 15px var(--gold);
+        }
+
+        .btn-gira {
+            background: linear-gradient(135deg, var(--gold), var(--dark-gold));
+            color: var(--black);
+            font-weight: 700;
+            padding: 12px 35px;
+            border-radius: 50px; /* Bordes más redondeados para un look moderno */
+            font-family: 'Montserrat', sans-serif;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(212, 175, 55, 0.4);
+            cursor: pointer;
+            text-transform: uppercase;
+            border: 1.5px solid var(--white);
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            min-width: 180px;
+        }
+
+        .btn-gira:disabled {
+            opacity: 0.4;
+            filter: grayscale(1);
+        }
+
+        /* Historial de números */
+        .history-container {
+            width: 100%;
+            max-width: 400px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .history-list {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+            min-height: 40px;
+        }
+
+        .history-item {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        #resultModal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: #111;
+            border: 2px solid var(--gold);
+            padding: 40px 30px;
+            border-radius: 25px;
+            text-align: center;
+            width: 100%;
+            max-width: 350px;
+            box-shadow: 0 0 40px rgba(212, 175, 55, 0.5);
+            animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .luck-number {
+            font-size: 80px;
+            color: var(--gold);
+            font-family: 'Playfair Display', serif;
+            margin: 10px 0;
+            font-weight: 900;
+            text-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+        }
+
+        #announcement {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1rem;
+            height: 1.4em;
+            color: var(--gold);
+            text-align: center;
+            margin-bottom: 5px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="flex flex-col items-center justify-between h-full w-full py-6 max-h-screen">
+        <!-- Título -->
+        <div class="text-center px-4">
+            <h1 class="fenix-title text-4xl font-black uppercase">Fénix</h1>
+            <p class="text-white text-[10px] mt-1 font-light opacity-80 uppercase tracking-[3px]">Tu número de la suerte</p>
+        </div>
+
+        <!-- Ruleta -->
+        <div class="flex flex-col items-center">
+            <div id="announcement">&nbsp;</div>
+            <div class="wheel-container">
+                <svg class="pointer" viewBox="0 0 30 40">
+                    <path d="M15 40 L0 0 L30 0 Z" stroke="white" stroke-width="1" />
+                </svg>
+                <div class="center-logo">
+                    <span class="text-[8px] font-bold text-white tracking-tighter">FÉNIX</span>
+                </div>
+                <canvas id="wheelCanvas" width="800" height="800"></canvas>
+            </div>
+        </div>
+
+        <!-- Botón e Historial -->
+        <div class="flex flex-col items-center w-full pb-4">
+            <button id="spinBtn" class="btn-gira mb-4">Gira Ya</button>
+            
+            <div class="history-container">
+                <span class="text-[10px] uppercase tracking-[2px] text-gray-500 font-bold">Números Anteriores</span>
+                <div id="historyList" class="history-list">
+                    <!-- Los números aparecerán aquí -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="resultModal">
+        <div class="modal-content">
+            <h2 class="fenix-title text-3xl mb-2">¡Felicidades!</h2>
+            <p class="text-white text-sm opacity-80 uppercase tracking-widest font-light">Tu suerte es el:</p>
+            <div id="luckyNumber" class="luck-number">00</div>
+            <button onclick="closeModal()" class="btn-gira w-full text-xs py-3 mt-4">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const announcement = document.getElementById('announcement');
+        const resultModal = document.getElementById('resultModal');
+        const luckyNumberDisplay = document.getElementById('luckyNumber');
+        const historyList = document.getElementById('historyList');
+
+        const numSegments = 100;
+        const segments = Array.from({ length: numSegments }, (_, i) => i.toString().padStart(2, '0'));
+        const colors = ['#000000', '#1a1a1a', '#0a0a0a', '#111111'];
+        let history = [];
+
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Sonido de tic-tic más corto y percusivo
+        function playTick() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'square'; // Usamos una onda cuadrada para que sea más "click"
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.015);
+            
+            gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.015);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.015);
+        }
+
+        function playWinSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + (i * 0.1));
+                gain.gain.setValueAtTime(0, audioCtx.currentTime + (i * 0.1));
+                gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + (i * 0.1) + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (i * 0.1) + 0.5);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + (i * 0.1));
+                osc.stop(audioCtx.currentTime + (i * 0.1) + 0.5);
+            });
+        }
+
+        function drawWheel() {
+            const radius = canvas.width / 2;
+            const arcSize = (2 * Math.PI) / numSegments;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(radius, radius);
+            ctx.rotate(currentRotation);
+            for (let i = 0; i < numSegments; i++) {
+                ctx.beginPath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, i * arcSize, (i + 1) * arcSize);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.2)';
+                ctx.stroke();
+                ctx.save();
+                ctx.rotate(i * arcSize + arcSize / 2);
+                ctx.fillStyle = (i % 2 === 0) ? "#D4AF37" : "#FFFFFF";
+                ctx.font = "bold 13px Montserrat"; // Tipografía actualizada en la ruleta
+                ctx.textAlign = "right";
+                ctx.fillText(segments[i], radius - 15, 4);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function updateHistory(number) {
+            history.unshift(number);
+            if (history.length > 5) history.pop();
+            historyList.innerHTML = history.map(n => `<div class="history-item">${n}</div>`).join('');
+        }
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            announcement.textContent = "GIRANDO...";
+            const spinDuration = 5000;
+            const totalRotation = 15 * Math.PI * 2 + Math.random() * Math.PI * 2;
+            const startTime = performance.now();
+            const startRotation = currentRotation;
+            let lastTickAngle = 0;
+            const tickThreshold = (2 * Math.PI) / numSegments;
+
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                currentRotation = startRotation + totalRotation * ease;
+                if (Math.abs(currentRotation - lastTickAngle) > tickThreshold) {
+                    playTick();
+                    lastTickAngle = currentRotation;
+                }
+                drawWheel();
+                if (progress > 0.8 && progress < 1) announcement.textContent = "¡SUERTE!";
+                if (progress < 1) requestAnimationFrame(animate);
+                else finalizeSpin();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function finalizeSpin() {
+            isSpinning = false;
+            spinBtn.disabled = false;
+            const normalizedRotation = (currentRotation % (2 * Math.PI));
+            const arcSize = (2 * Math.PI) / numSegments;
+            let winningIndex = Math.floor((3 * Math.PI / 2 - normalizedRotation) / arcSize) % numSegments;
+            while (winningIndex < 0) winningIndex += numSegments;
+            
+            const result = segments[winningIndex];
+            luckyNumberDisplay.textContent = result;
+            updateHistory(result);
+            
+            setTimeout(() => {
+                resultModal.style.display = 'flex';
+                playWinSound();
+                announcement.innerHTML = "&nbsp;"; 
+            }, 100);
+        }
+
+        function closeModal() { resultModal.style.display = 'none'; }
+
+        spinBtn.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            spin();
+        });
+
+        drawWheel();
+    </script>
+</body>
+</html>
